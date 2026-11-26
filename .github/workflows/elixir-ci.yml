@@ -18,10 +18,10 @@ jobs:
     name: Test
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up toolchain from mise.toml
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@v5.3.0
 
       - name: Install system dependencies
         run: |
@@ -29,7 +29,7 @@ jobs:
           sudo apt-get install -y ffmpeg imagemagick
 
       - name: Cache deps
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: deps
           key: ${{ runner.os }}-deps-${{ hashFiles('mise.toml', 'mix.lock') }}
@@ -37,7 +37,7 @@ jobs:
             ${{ runner.os }}-deps-
 
       - name: Cache compiled build
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: _build
           key: ${{ runner.os }}-build-${{ hashFiles('mise.toml', 'mix.lock') }}
