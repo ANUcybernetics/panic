@@ -1,10 +1,16 @@
-# Task: Add NetworkRunner status component with countdown
+---
+id: task-43
+title: Add NetworkRunner status component with countdown
+status: Done
+assignee: []
+created_date: '2025-08-15'
+labels: []
+dependencies: []
+---
 
-**Description:** Add a component to show NetworkRunner state (idle/processing/waiting) with client-side countdown timer when there's a delay before next invocation. Display below Control Panel section with run age and sequence number.
+## Description
 
-**Status:** Done
-
-**Created:** 2025-01-15
+Add a component to show NetworkRunner state (idle/processing/waiting) with client-side countdown timer when there's a delay before next invocation. Display below Control Panel section with run age and sequence number.
 
 ## Requirements
 
