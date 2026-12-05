@@ -3,8 +3,8 @@ id: TASK-60
 title: 'rpi: turn the TVs on and off over HDMI-CEC with the kiosks'
 status: To Do
 assignee: []
-created_date: 2026-10-17 02:51
-updated_date: '2026-10-28T06:26:00Z'
+created_date: '2026-10-17T02:51:00Z'
+updated_date: '2026-12-05T12:15:17Z'
 labels:
   - rpi
 dependencies: []
@@ -43,4 +43,6 @@ HDMI hotplug status is no use for sensing: it reports connected whatever the TV'
 Dell Wyse 5070 kiosks (provisioned by bin/kiosk --target wyse in the dotfiles repo) have DisplayPort outputs and an Intel GPU, so no native HDMI-CEC. Options: an active DP-to-HDMI adapter that supports CEC tunnelling over the DP AUX channel (few do; mostly Parade PS176-based, test one before buying more), or a Pulse-Eight USB-CEC adapter inline on the HDMI cable (pulse8-cec kernel driver). Both expose /dev/cecN, so discover the CEC device rather than assuming /dev/cec0.
 
 Display adapter for the Wyse boxes (DP 1.2 out) to the TCL 4K TVs: an active DP-to-HDMI 2.0 adapter rated 4K 60Hz, since passive ones usually top out at 4K 30Hz. The Plugable one (https://www.amazon.com.au/Plugable-DisplayPort-Supports-displays-3840x2160/dp/B00S0C7QO8, about AU$26) is fine, though it isn't known to tunnel CEC. If a TCL shows black or only 30Hz, switch that HDMI input to its HDMI 2.0/enhanced mode.
+
+Audit 2026-12-05: still open; rpi/ is now kiosk/ (b113730c), so criteria naming rpi/kiosk.sh and rpi/README.md mean kiosk/kiosk.sh and kiosk/README.md, which have no CEC support yet.
 <!-- SECTION:NOTES:END -->
