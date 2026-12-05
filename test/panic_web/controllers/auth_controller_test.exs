@@ -19,6 +19,19 @@ defmodule PanicWeb.AuthControllerTest do
       |> assert_has("a", text: "About")
     end
 
+    test "signing in returns a visitor to the page that sent them to sign in", %{conn: conn} do
+      password = "password123"
+      user = Fixtures.user(password)
+
+      conn
+      |> visit("/installations")
+      |> assert_path("/sign-in")
+      |> fill_in("Email", with: user.email)
+      |> fill_in("Password", with: password)
+      |> submit()
+      |> assert_path("/installations")
+    end
+
     test "visitors can't register an account", %{conn: conn} do
       email = "stranger-#{System.unique_integer([:positive])}@example.com"
 

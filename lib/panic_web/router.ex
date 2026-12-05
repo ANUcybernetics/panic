@@ -14,7 +14,25 @@ defmodule PanicWeb.Router do
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug :load_from_session
+    plug :store_return_to
   end
+
+  @no_return_to ~w(/sign-in /sign-out /auth /admin/backup)
+
+  # `AuthController.success/4` sends a new sign-in to the session's
+  # `:return_to`. A LiveView's `on_mount` can't write the session, so the page a
+  # signed-out visitor asked for is recorded here, before `LiveUserAuth` sends
+  # them to sign in.
+  defp store_return_to(%{method: "GET"} = conn, _opts) do
+    if conn.assigns[:current_user] ||
+         Enum.any?(@no_return_to, &String.starts_with?(conn.request_path, &1)) do
+      conn
+    else
+      put_session(conn, :return_to, current_path(conn))
+    end
+  end
+
+  defp store_return_to(conn, _opts), do: conn
 
   pipeline :api do
     plug :accepts, ["json"]
