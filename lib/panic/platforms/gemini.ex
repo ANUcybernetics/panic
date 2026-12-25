@@ -76,6 +76,9 @@ defmodule Panic.Platforms.Gemini do
       {:ok, %Req.Response{body: body, status: status}} when status in 200..299 ->
         {:ok, Base.encode64(body)}
 
+      {:ok, %Req.Response{status: status}} ->
+        {:error, "Fetching the audio returned #{status}"}
+
       {:error, reason} ->
         {:error, reason}
     end

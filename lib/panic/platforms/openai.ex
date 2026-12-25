@@ -34,6 +34,9 @@ defmodule Panic.Platforms.OpenAI do
       {:ok, %Req.Response{body: %{"error" => %{"message" => message}}}} ->
         {:error, message}
 
+      {:ok, %Req.Response{status: status}} ->
+        {:error, "OpenAI returned #{status}"}
+
       {:error, reason} ->
         {:error, reason}
     end

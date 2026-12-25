@@ -27,6 +27,10 @@ defmodule Panic.Platforms.Vestaboard do
           Logger.warning("Vestaboard API (#{board_name}): too many requests 503")
           {:error, :too_many_requests}
 
+        {:ok, %Req.Response{status: status}} ->
+          Logger.warning("Vestaboard API (#{board_name}): unexpected response #{status}")
+          {:error, {:unexpected_response, status}}
+
         {:error, reason} ->
           Logger.warning("Vestaboard API (#{board_name}): unknown error")
           {:error, reason}
@@ -44,6 +48,7 @@ defmodule Panic.Platforms.Vestaboard do
       base_url: "https://cloud.vestaboard.com/",
       receive_timeout: 10_000
     ]
+    |> Keyword.merge(Application.get_env(:panic, :vestaboard_req_options, []))
     |> Keyword.merge(opts)
     |> Req.new()
   end
