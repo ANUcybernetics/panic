@@ -14,6 +14,15 @@ defmodule Panic.MixProject do
       aliases: aliases(),
       deps: deps(),
       usage_rules: usage_rules(),
+      hex: [
+        ignore_advisories: [
+          # assent: only affects Sign in with Apple, which this app doesn't offer.
+          # ash_authentication 4 holds assent below the fixed version.
+          "CVE-2026-117656",
+          # cloak: only affects its AES-CTR cipher, and Panic.Vault uses AES-GCM
+          "CVE-2026-95105"
+        ]
+      ],
       releases: [
         panic: [
           priv_patterns: ["priv/static/**", "priv/repo/**"]
