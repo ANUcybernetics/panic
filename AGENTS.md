@@ -73,9 +73,10 @@ transactions (`Panic.Repo.write_transactions?/0`).
 - releases migrate on boot (`Panic.Application`), so migrations must be safe to
   run against the production database as-is
 - pushing `main` deploys to Fly once the tests pass and the new image starts on
-  an empty database (`.github/workflows/elixir-ci.yml`). Before pushing code that
-  needs a new secret, set it (`fly secrets set`), and if the app won't start
-  without it, add a throwaway value to that start-up check
+  an empty database (`.github/workflows/elixir-ci.yml`), and goes back to the
+  last image if the live app then doesn't answer. Before pushing code that needs
+  a new secret, set it (`fly secrets set`), and if the app won't start without
+  it, add a throwaway value to that start-up check
 
 `kiosk/` holds the start/stop script for the physical displays' kiosks (see
 `kiosk/README.md`).
