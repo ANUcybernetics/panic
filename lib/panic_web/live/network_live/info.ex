@@ -30,8 +30,7 @@ defmodule PanicWeb.NetworkLive.Info do
 
         <p>
           Click the model name in the list above for more about that particular GenAI model, or head to the
-          <.link patch={~p"/about"}>about page</.link>
-          for information about how PANIC! works.
+          <.link patch={~p"/about"}>about page</.link> for information about how PANIC! works.
         </p>
 
         <h2>Initial prompt</h2>
