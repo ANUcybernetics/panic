@@ -66,6 +66,11 @@ defmodule Panic.Engine.Footprint do
   # 0.057 Wh per generated second (TTM-Bench, https://arxiv.org/abs/2609.18585)
   @lyria_clip {0.06, 30 * 0.057 * @pue}
 
+  # Replicate doesn't report GPT-5.6 Luna's token counts, so each call has a
+  # price between captioning an image ($0.0017, 0.30 Wh) and shortening a
+  # caption ($0.0003, 0.05 Wh), at the counts OpenAI gives for the same requests
+  @luna_call {0.001, 0.17}
+
   # Replicate's prices, from each model's page; megapixel-priced models
   # (flux-2-klein-4b, z-image-turbo) are priced per call at one megapixel
   @replicate %{
@@ -88,14 +93,14 @@ defmodule Panic.Engine.Footprint do
     "krea/krea-3" => {:image, 0.03, @large_image},
     "openai/gpt-image-2.5-flare" => {:image, 0.012, @large_image},
     "meta/llama-4-scout-instruct" => {:tokens, 0.17, 0.65, @small_tokens},
-    "openai/gpt-5.6-luna" => {:tokens, 1.0, 6.0, @frontier_tokens},
+    "openai/gpt-5.6-luna" => {:call, @luna_call},
     "anthropic/claude-sonnet-5" => {:tokens, 2.0, 10.0, @frontier_tokens},
     "anthropic/claude-4.5-sonnet" => {:tokens, 3.0, 15.0, @frontier_tokens},
     "anthropic/claude-4.5-haiku" => {:tokens, 1.0, 5.0, @small_tokens},
     "google/gemini-3-flash" => {:tokens, 0.5, 3.0, @small_tokens},
     "google/gemini-3-pro" => {:tokens, 2.0, 12.0, @frontier_tokens},
     "deepseek-ai/deepseek-v3.1" => {:tokens, 0.672, 2.016, @frontier_tokens},
-    "google/lyria-2" => {:clip, @lyria_clip}
+    "google/lyria-2" => {:call, @lyria_clip}
   }
 
   # the platforms' own APIs; Gemini's input price is its audio rate, since
@@ -161,7 +166,7 @@ defmodule Panic.Engine.Footprint do
     }
   end
 
-  defp apply_rate({:clip, {usd, wh}}, _usage), do: %{cost_usd: usd, energy_wh: wh}
+  defp apply_rate({:call, {usd, wh}}, _usage), do: %{cost_usd: usd, energy_wh: wh}
 
   # an unpriced model, or a priced one that didn't report what it's billed on
   defp apply_rate(_rate, _usage), do: %{cost_usd: nil, energy_wh: nil}

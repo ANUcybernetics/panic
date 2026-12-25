@@ -47,7 +47,7 @@ defmodule Panic.Engine.FootprintTest do
 
     assert %{cost_usd: replicate} =
              Footprint.estimate([
-               Map.merge(usage, %{"platform" => "replicate", "path" => "openai/gpt-5.6-luna"})
+               Map.merge(usage, %{"platform" => "replicate", "path" => "google/gemini-3-pro"})
              ])
 
     assert %{cost_usd: direct} =
@@ -55,8 +55,14 @@ defmodule Panic.Engine.FootprintTest do
                Map.merge(usage, %{"platform" => "openai", "path" => "gpt-5.6-luna"})
              ])
 
-    assert_in_delta replicate, 1.6, 1.0e-9
+    assert_in_delta replicate, 3.2, 1.0e-9
     assert_in_delta direct, 0.32, 1.0e-9
+  end
+
+  test "GPT-5.6 Luna has a price per call on Replicate, which doesn't report its tokens" do
+    luna = %{"platform" => "replicate", "path" => "openai/gpt-5.6-luna", "predict_time" => 3}
+
+    assert Footprint.estimate([luna, luna]) == %{cost_usd: 0.002, energy_wh: 0.34}
   end
 
   test "a small language model uses less energy per token than a frontier one" do
