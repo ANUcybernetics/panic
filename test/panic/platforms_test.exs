@@ -103,7 +103,7 @@ defmodule Panic.PlatformsTest do
         |> Enum.sort_by(&elem(&1, 0))
         |> Enum.reduce({0, 0, 0}, fn {id, result, duration}, {succ, accept, fail} ->
           case result do
-            {:ok, output} ->
+            {:ok, output, _usage} ->
               IO.puts("✓ #{id}: succeeded in #{:erlang.float_to_binary(duration / 1000, decimals: 1)}s")
 
               assert is_binary(output), "Expected string output for model #{id}"
