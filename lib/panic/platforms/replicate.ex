@@ -40,9 +40,9 @@ defmodule Panic.Platforms.Replicate do
 
   defp predict(model, input, token) do
     with_retry(fn ->
-      with {:ok, %{"latest_version" => %{"id" => _}} = info} <- fetch_model(model, token) do
+      with {:ok, %{"latest_version" => %{"id" => version}} = info} <- fetch_model(model, token) do
         model
-        |> prediction(info, input)
+        |> prediction(version, input)
         |> Keyword.merge(
           method: :post,
           auth: {:bearer, token},
@@ -66,13 +66,14 @@ defmodule Panic.Platforms.Replicate do
     end)
   end
 
-  # Replicate runs its official models by name (by version, GPT-5.6 Luna fails
-  # on any input), and the rest by version.
-  defp prediction(%{path: path}, %{"is_official" => true}, input) do
+  # By version, GPT-5.6 Luna fails on any input. The rest can't all run by name:
+  # flux-schnell's image is then a link without an extension, which the archiver
+  # needs, and it expires in a day.
+  defp prediction(%{path: "openai/gpt-5.6-luna" = path}, _version, input) do
     [url: "models/#{path}/predictions", json: %{input: input}]
   end
 
-  defp prediction(_model, %{"latest_version" => %{"id" => version}}, input) do
+  defp prediction(_model, version, input) do
     [url: "predictions", json: %{version: version, input: input}]
   end
 

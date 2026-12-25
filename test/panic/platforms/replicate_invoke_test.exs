@@ -36,7 +36,7 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
     {:ok, polls} = Agent.start_link(fn -> polled end)
 
     Req.Test.stub(Replicate, fn
-      %{method: "GET", request_path: "/v1/models/owner/test"} = conn ->
+      %{method: "GET", request_path: "/v1/models/" <> _} = conn ->
         Req.Test.json(conn, %{"latest_version" => %{"id" => "v1"}, "is_official" => official?})
 
       %{method: "POST"} = conn ->
@@ -62,16 +62,16 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
     assert_received {:created, %{"prefer" => "wait=60", "cancel-after" => "1m"}}
   end
 
-  test "runs an official model by name, and a community one by version" do
+  test "runs a model by version, but GPT-5.6 Luna by name" do
     stub(true, {201, %{"status" => "succeeded"}})
-    Replicate.invoke(model(), %{prompt: "a cat"}, "token")
-    assert_received {:request, "/v1/models/owner/test/predictions", body}
-    assert body == %{"input" => %{"prompt" => "a cat"}}
 
-    stub(false, {201, %{"status" => "succeeded"}})
     Replicate.invoke(model(), %{prompt: "a cat"}, "token")
     assert_received {:request, "/v1/predictions", body}
     assert body == %{"version" => "v1", "input" => %{"prompt" => "a cat"}}
+
+    Replicate.invoke(model(path: "openai/gpt-5.6-luna"), %{prompt: "a cat"}, "token")
+    assert_received {:request, "/v1/models/openai/gpt-5.6-luna/predictions", body}
+    assert body == %{"input" => %{"prompt" => "a cat"}}
   end
 
   test "polls a prediction that outlasts the sync wait" do
