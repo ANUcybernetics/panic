@@ -30,7 +30,7 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
 
   # Stubs Replicate: the model lookup, the create request (answered with
   # `created`) and polls (answered with each of `polled` in turn, repeating
-  # the last). Sends the test the create request's headers.
+  # the last). Sends the test the create request's path, body and headers.
   defp stub(official?, created, polled \\ []) do
     test = self()
     {:ok, polls} = Agent.start_link(fn -> polled end)
@@ -39,7 +39,8 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
       %{method: "GET", request_path: "/v1/models/owner/test"} = conn ->
         Req.Test.json(conn, %{"latest_version" => %{"id" => "v1"}, "is_official" => official?})
 
-      %{method: "POST", request_path: "/v1/predictions"} = conn ->
+      %{method: "POST"} = conn ->
+        send(test, {:request, conn.request_path, conn.body_params})
         send(test, {:created, Map.new(conn.req_headers)})
         {status, body} = created
         conn |> Plug.Conn.put_status(status) |> Req.Test.json(Map.put(body, "id", "abc"))
@@ -59,6 +60,18 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
 
     assert {:ok, "url", _usage} = Replicate.invoke(model(), "a cat", "token")
     assert_received {:created, %{"prefer" => "wait=60", "cancel-after" => "1m"}}
+  end
+
+  test "runs an official model by name, and a community one by version" do
+    stub(true, {201, %{"status" => "succeeded"}})
+    Replicate.invoke(model(), %{prompt: "a cat"}, "token")
+    assert_received {:request, "/v1/models/owner/test/predictions", body}
+    assert body == %{"input" => %{"prompt" => "a cat"}}
+
+    stub(false, {201, %{"status" => "succeeded"}})
+    Replicate.invoke(model(), %{prompt: "a cat"}, "token")
+    assert_received {:request, "/v1/predictions", body}
+    assert body == %{"version" => "v1", "input" => %{"prompt" => "a cat"}}
   end
 
   test "polls a prediction that outlasts the sync wait" do

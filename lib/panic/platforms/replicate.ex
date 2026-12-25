@@ -40,15 +40,15 @@ defmodule Panic.Platforms.Replicate do
 
   defp predict(model, input, token) do
     with_retry(fn ->
-      with {:ok, %{"latest_version" => %{"id" => version}} = info} <- fetch_model(model, token) do
-        [
-          url: "predictions",
+      with {:ok, %{"latest_version" => %{"id" => _}} = info} <- fetch_model(model, token) do
+        model
+        |> prediction(info, input)
+        |> Keyword.merge(
           method: :post,
-          json: %{version: version, input: input},
           auth: {:bearer, token},
           headers: [{"prefer", "wait=60"}, {"cancel-after", cancel_after(model, info)}],
           receive_timeout: to_timeout(second: 70)
-        ]
+        )
         |> req_new()
         |> Req.request()
         |> case do
@@ -64,6 +64,16 @@ defmodule Panic.Platforms.Replicate do
         end
       end
     end)
+  end
+
+  # Replicate runs its official models by name (by version, GPT-5.6 Luna fails
+  # on any input), and the rest by version.
+  defp prediction(%{path: path}, %{"is_official" => true}, input) do
+    [url: "models/#{path}/predictions", json: %{input: input}]
+  end
+
+  defp prediction(_model, %{"latest_version" => %{"id" => version}}, input) do
+    [url: "predictions", json: %{version: version, input: input}]
   end
 
   # Counted from creation, cold boot included. Official models are always warm
