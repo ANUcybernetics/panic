@@ -66,10 +66,10 @@ defmodule Panic.Platforms.Replicate do
     end)
   end
 
-  # By version, GPT-5.6 Luna fails on any input. The rest can't all run by name:
-  # flux-schnell's image is then a link without an extension, which the archiver
-  # needs, and it expires in a day.
-  defp prediction(%{path: "openai/gpt-5.6-luna" = path}, _version, input) do
+  # By version, OpenAI's GPT-5 models fail on any input. The rest can't all run by
+  # name: flux-schnell's image is then a link without an extension, which the
+  # archiver needs, and it expires in a day.
+  defp prediction(%{path: "openai/gpt-5" <> _ = path}, _version, input) do
     [url: "models/#{path}/predictions", json: %{input: input}]
   end
 

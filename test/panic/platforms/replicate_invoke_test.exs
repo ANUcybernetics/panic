@@ -62,7 +62,7 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
     assert_received {:created, %{"prefer" => "wait=60", "cancel-after" => "1m"}}
   end
 
-  test "runs a model by version, but GPT-5.6 Luna by name" do
+  test "runs a model by version, but OpenAI's GPT-5 models by name" do
     stub(true, {201, %{"status" => "succeeded"}})
 
     Replicate.invoke(model(), %{prompt: "a cat"}, "token")
