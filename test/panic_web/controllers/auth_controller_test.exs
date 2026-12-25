@@ -88,6 +88,34 @@ defmodule PanicWeb.AuthControllerTest do
       end)
     end
 
+    test "signing in through the form lasts until the user signs out", %{conn: conn} do
+      password = "password123"
+      user = Fixtures.user(password)
+
+      conn
+      |> visit("/sign-in")
+      |> fill_in("Email", with: user.email)
+      |> fill_in("Password", with: password)
+      |> submit()
+      |> visit("/installations")
+      |> assert_has("#current-user-email", text: to_string(user.email))
+      |> within("details", &click_link(&1, "Sign out"))
+      |> visit("/installations")
+      |> assert_path("/sign-in")
+    end
+
+    test "a wrong password leaves the visitor signed out", %{conn: conn} do
+      user = Fixtures.user("password123")
+
+      conn
+      |> visit("/sign-in")
+      |> fill_in("Email", with: user.email)
+      |> fill_in("Password", with: "wrong password")
+      |> submit()
+      |> visit("/installations")
+      |> assert_path("/sign-in")
+    end
+
     test "password reset page renders", %{conn: conn} do
       token = Phoenix.Token.sign(PanicWeb.Endpoint, "reset_token", %{})
 
