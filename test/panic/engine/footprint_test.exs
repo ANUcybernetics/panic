@@ -6,7 +6,7 @@ defmodule Panic.Engine.FootprintTest do
 
   # models the Vestaboard captioners and image reproducer call besides their own
   @helper_paths ~w(deepseek-ai/deepseek-v3.1 openai/gpt-5.6-luna anthropic/claude-4.5-haiku
-                   meta/llama-4-maverick-instruct black-forest-labs/flux-schnell)
+                   black-forest-labs/flux-schnell)
 
   test "every model in use has a price" do
     unpriced =

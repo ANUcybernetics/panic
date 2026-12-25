@@ -586,15 +586,16 @@ defmodule Panic.Model do
         end
       },
       %__MODULE__{
+        # saved networks refer to it by this id, so it keeps it through a change of model
         id: "gemini-3.5-flash-critic",
         platform: Replicate,
-        path: "google/gemini-3.5-flash",
-        name: "Gemini 3.5 Flash Critic",
-        description: "The image as an art critic sees it, cut to fit a Vestaboard by Llama 4 Maverick",
+        path: "google/gemini-3-pro",
+        name: "Gemini 3 Pro Critic",
+        description: "The image as an art critic sees it, cut to fit a Vestaboard by GPT-5.6 Luna",
         input_type: :image,
         output_type: :text,
         invoke: fn model, input, token ->
-          vestaboard_caption(model, @critic_lens, "meta/llama-4-maverick-instruct", input, token)
+          vestaboard_caption(model, @critic_lens, "openai/gpt-5.6-luna", input, token)
         end
       },
       %__MODULE__{

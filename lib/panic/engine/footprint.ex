@@ -88,13 +88,12 @@ defmodule Panic.Engine.Footprint do
     "krea/krea-3" => {:image, 0.03, @large_image},
     "openai/gpt-image-2.5-flare" => {:image, 0.012, @large_image},
     "meta/llama-4-scout-instruct" => {:tokens, 0.17, 0.65, @small_tokens},
-    "meta/llama-4-maverick-instruct" => {:tokens, 0.25, 0.95, @small_tokens},
     "openai/gpt-5.6-luna" => {:tokens, 1.0, 6.0, @frontier_tokens},
     "anthropic/claude-sonnet-5" => {:tokens, 2.0, 10.0, @frontier_tokens},
     "anthropic/claude-4.5-sonnet" => {:tokens, 3.0, 15.0, @frontier_tokens},
     "anthropic/claude-4.5-haiku" => {:tokens, 1.0, 5.0, @small_tokens},
     "google/gemini-3-flash" => {:tokens, 0.5, 3.0, @small_tokens},
-    "google/gemini-3.5-flash" => {:tokens, 1.5, 9.0, @small_tokens},
+    "google/gemini-3-pro" => {:tokens, 2.0, 12.0, @frontier_tokens},
     "deepseek-ai/deepseek-v3.1" => {:tokens, 0.672, 2.016, @frontier_tokens},
     "google/lyria-2" => {:clip, @lyria_clip}
   }
