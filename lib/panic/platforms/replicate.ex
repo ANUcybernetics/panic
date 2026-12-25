@@ -56,6 +56,12 @@ defmodule Panic.Platforms.Replicate do
           when status in 200..299 ->
             outcome(prediction, token)
 
+          # a retired model or a bad request, which a retry can't fix (429 is a
+          # rate limit, which it can)
+          {:ok, %Req.Response{body: %{"detail" => message}, status: status}}
+          when status in 400..499 and status != 429 ->
+            {:halt, {:error, message}}
+
           {:ok, %Req.Response{body: %{"detail" => message}, status: status}} when status >= 400 ->
             {:error, message}
 
@@ -139,6 +145,9 @@ defmodule Panic.Platforms.Replicate do
     case fun.() do
       {:ok, _} = success ->
         success
+
+      {:halt, result} ->
+        result
 
       # a refusal won't change on retry, and a model that couldn't start
       # before its deadline would only keep the run waiting again

@@ -137,6 +137,26 @@ defmodule Panic.Platforms.ReplicateInvokeTest do
     assert {:error, "Prediction failed"} = Replicate.invoke(model(), "a cat", "token")
   end
 
+  test "returns a retired model's error without retrying it" do
+    gone =
+      "This deployment is currently disabled:\n- This model is no longer available on Replicate."
+
+    stub(true, {422, %{"detail" => gone}})
+
+    assert {:error, ^gone} = Replicate.invoke(model(), "a cat", "token")
+    assert_received {:created, _}
+    refute_received {:created, _}
+  end
+
+  @tag :capture_log
+  test "retries when Replicate limits the rate" do
+    stub(true, {429, %{"detail" => "Request was throttled."}})
+
+    assert {:error, "Request was throttled."} = Replicate.invoke(model(), "a cat", "token")
+    for _attempt <- 1..4, do: assert_received({:created, _})
+    refute_received {:created, _}
+  end
+
   test "returns a refusal as :nsfw without retrying it" do
     stub(true, {201, %{"status" => "failed", "error" => "Blocked by content policy (violence)"}})
     assert {:error, :nsfw} = Replicate.invoke(model(), "a cat", "token")
