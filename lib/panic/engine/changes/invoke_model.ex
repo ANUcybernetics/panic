@@ -13,10 +13,11 @@ defmodule Panic.Engine.Changes.InvokeModel do
      if the model failed and nothing could recover it (see `recover/3`). A
      failed call is an outcome, not an action error, so the trigger job
      doesn't retry a model that rejected its input.
-  3. `:invocation_completed` is emitted only while the invocation is still
-     part of its network's current run, so a stopped or replaced run doesn't
-     continue. `:invocation_failed` is always emitted; its listener ignores
-     runs that are no longer current.
+  3. `:output_recorded` is emitted for every output, so all of them are
+     archived. `:invocation_completed` is emitted only while the invocation is
+     still part of its network's current run, so a stopped or replaced run
+     doesn't continue. `:invocation_failed` is always emitted; its listener
+     ignores runs that are no longer current.
 
   Models are called with the app's platform keys
   (`Panic.Accounts.PlatformCredentials`), whoever started the run.
@@ -163,10 +164,12 @@ defmodule Panic.Engine.Changes.InvokeModel do
   end
 
   defp emit_outcome(changeset, %{state: :completed} = invocation) do
-    if current_run?(invocation) do
-      emit(changeset, :invocation_completed, invocation, %{output: invocation.output})
-    else
-      {:ok, invocation}
+    with {:ok, invocation} <- emit(changeset, :output_recorded, invocation, %{}) do
+      if current_run?(invocation) do
+        emit(changeset, :invocation_completed, invocation, %{output: invocation.output})
+      else
+        {:ok, invocation}
+      end
     end
   end
 

@@ -218,12 +218,7 @@ defmodule Panic.Engine.RunTest do
       network: network
     } do
       genesis = Engine.start_run!(network, "hello", actor: user)
-
-      # stop the run while the model is being called
-      Repatch.patch(Dummy, :invoke, fn model, input, token ->
-        Engine.stop_run!(reload(network), actor: user)
-        Repatch.real(Dummy.invoke(model, input, token))
-      end)
+      stop_during_next_call(network, user)
 
       refute_emits_signal(Signals, :invocation_completed, %{}, fn ->
         assert %{success: 1} = run_next_invocation()
@@ -413,6 +408,22 @@ defmodule Panic.Engine.RunTest do
       assert next.input == genesis.output
     end
 
+    test "an image that arrives after its run stops is archived too", %{
+      user: user,
+      network: network
+    } do
+      network = Engine.update_models!(network, ["dummy-t2i", "dummy-i2t"], actor: user)
+      genesis = Engine.start_run!(network, "a picture", actor: user)
+      stop_during_next_call(network, user)
+
+      run_next_invocation()
+      assert %{success: 1} = drain_archiver()
+
+      assert [%{state: :completed, output: output}] = invocations(network)
+      assert output == "https://dummy-s3-url.com/test-file.webp"
+      assert reload(genesis).placeholder
+    end
+
     test "a text output isn't archived", %{user: user, network: network} do
       Engine.start_run!(network, "some words", actor: user)
       run_next_invocation()
@@ -433,6 +444,13 @@ defmodule Panic.Engine.RunTest do
       assert [%Network{id: id}] = Engine.list_running_networks!(authorize?: false)
       assert id == network.id
     end
+  end
+
+  defp stop_during_next_call(network, user) do
+    Repatch.patch(Dummy, :invoke, fn model, input, token ->
+      Engine.stop_run!(reload(network), actor: user)
+      Repatch.real(Dummy.invoke(model, input, token))
+    end)
   end
 
   # the hold defaults to zero so runs with boards don't wait in tests

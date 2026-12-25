@@ -1,11 +1,12 @@
 defmodule Panic.Engine.Actions.ArchiveOutput do
   @moduledoc """
   Archives an image or audio output to S3 when an invocation completes (the
-  `:archive_output` action listens to `:invocation_completed` in a job, so a
-  failed download or upload is retried).
+  `:archive_output` action listens to `:output_recorded` in a job, so a failed
+  download or upload is retried).
 
   Model outputs are often short-lived URLs, so the invocation's output and the
-  next invocation's input are both rewritten to point at the archived copy.
+  next invocation's input are both rewritten to point at the archived copy. An
+  invocation that outlasts its run has no next one, but is still archived.
   """
   use Ash.Resource.Actions.Implementation
 

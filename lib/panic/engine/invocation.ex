@@ -101,6 +101,7 @@ defmodule Panic.Engine.Invocation do
     update :invoke do
       # Model invocation happens in before_transaction to minimize DB contention
       require_atomic? false
+      emit Signals, :output_recorded, dynamic?: true
       emit Signals, :invocation_completed, dynamic?: true
       emit Signals, :invocation_failed, dynamic?: true
       change Panic.Engine.Changes.InvokeModel
@@ -142,7 +143,7 @@ defmodule Panic.Engine.Invocation do
     end
 
     action :archive_output do
-      argument :signal, Signals.InvocationCompleted, allow_nil?: false
+      argument :signal, Signals.OutputRecorded, allow_nil?: false
       run Panic.Engine.Actions.ArchiveOutput
     end
   end
@@ -248,7 +249,7 @@ defmodule Panic.Engine.Invocation do
           previous_sequence_number: :sequence_number
         ]
 
-      on :invocation_completed, :archive_output, delivery: {AshOban.Signals, queue: :archiver, max_attempts: 3}
+      on :output_recorded, :archive_output, delivery: {AshOban.Signals, queue: :archiver, max_attempts: 3}
     end
   end
 

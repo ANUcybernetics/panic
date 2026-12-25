@@ -17,6 +17,15 @@ defmodule Panic.Engine.Signals do
       argument :input, :string, allow_nil?: false
     end
 
+    # an invocation completed, even if its run has since been stopped or replaced
+    signal :output_recorded do
+      argument :invocation_id, :integer, allow_nil?: false
+      argument :network_id, :integer, allow_nil?: false
+      argument :run_number, :integer, allow_nil?: false
+      argument :sequence_number, :integer, allow_nil?: false
+    end
+
+    # an invocation of the network's current run completed
     signal :invocation_completed do
       argument :invocation_id, :integer, allow_nil?: false
       argument :network_id, :integer, allow_nil?: false
