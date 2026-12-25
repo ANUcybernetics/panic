@@ -60,3 +60,49 @@ jobs:
 
       - name: Run tests
         run: mix test
+
+  # The tests don't cover the release or its production config, and Fly doesn't
+  # roll a failed release back, so the image has to start on an empty database
+  # and serve a page before it's deployed.
+  deploy:
+    name: Deploy
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    env:
+      IMAGE: registry.fly.io/panic:${{ github.sha }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - name: Build the image
+        run: flyctl deploy --remote-only --build-only --push --image-label ${{ github.sha }}
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Start it on an empty database
+        run: |
+          flyctl auth docker
+          docker run --detach --name app --publish 8080:8080 --dns 127.0.0.1 \
+            --env PORT=8080 --env DATABASE_PATH=/tmp/app.db \
+            --env SECRET_KEY_BASE="$(openssl rand -base64 48)" \
+            --env TOKEN_SIGNING_SECRET="$(openssl rand -base64 48)" \
+            --env PANIC_CLOAK_KEY="$(openssl rand -base64 32)" \
+            "$IMAGE"
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/sign-in ||
+            { docker logs app; exit 1; }
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Deploy it
+        run: flyctl deploy --image "$IMAGE"
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      # Fly only checks that the machine stays up. This is the release's first page
+      # served with the real database and secrets.
+      - name: Check the live app answers
+        run: >-
+          curl --fail --silent --show-error --output /dev/null --max-time 60
+          --retry 10 --retry-delay 5 --retry-all-errors https://panic.fly.dev/sign-in
