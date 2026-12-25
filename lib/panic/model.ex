@@ -2,7 +2,8 @@ defmodule Panic.Model do
   @moduledoc """
   Struct containing all the model info:
 
-  - `id`: string used as a unique identifier for the model
+  - `id`: string used as a unique identifier for the model. Saved networks refer to
+    it, so it stays the same when a retired model is replaced, and can name the old one
   - `path`: path to the hosted model (exactly how that translates into the final URL depends on the platform)
   - `name`: human readable name for the model
   - `description`: brief description of the model (supports markdown)
@@ -56,6 +57,8 @@ defmodule Panic.Model do
   setting, then its most surprising detail and any art style or medium it names. One plain sentence; \
   no quotation marks, dashes, emoji or line breaks. Reply with the caption only.\
   """
+  # the Replicate text model that shortens what each captioner writes
+  @condenser "openai/gpt-5.6-luna"
   @audio_description_prompt """
   Describe this audio. The description will be fed into a text-to-audio generative model,
   and your aim is to have that model reproduce the original audio as closely as possible.
@@ -304,6 +307,7 @@ defmodule Panic.Model do
         path: "meta/llama-4-scout-instruct",
         name: "Llama 4 Scout",
         description: "Natively multimodal 17B-parameter model with 16 experts",
+        deprecated: true,
         input_type: :image,
         output_type: :text,
         params: &%{image: &1, prompt: @caption_prompt, max_tokens: 100},
@@ -312,8 +316,8 @@ defmodule Panic.Model do
       %__MODULE__{
         id: "stable-diffusion",
         platform: Replicate,
-        path: "stability-ai/stable-diffusion-3.5-large-turbo",
-        name: "Stable Diffusion 3.5 Turbo",
+        path: "stability-ai/stable-diffusion-3",
+        name: "Stable Diffusion 3",
         input_type: :text,
         output_type: :image,
         params: &%{prompt: &1, aspect_ratio: "16:9", output_format: "png"},
@@ -410,6 +414,7 @@ defmodule Panic.Model do
         name: "Imagen 4 Fast",
         input_type: :text,
         output_type: :image,
+        deprecated: true,
         params: &%{prompt: &1, aspect_ratio: "16:9", safety_filter_level: "block_only_high"},
         output: &Output.first_url/1
       },
@@ -420,6 +425,7 @@ defmodule Panic.Model do
         name: "Luma Photon Flash",
         input_type: :text,
         output_type: :image,
+        deprecated: true,
         params: &%{prompt: &1, aspect_ratio: "16:9"},
         output: &Output.first_url/1
       },
@@ -554,39 +560,38 @@ defmodule Panic.Model do
         platform: Replicate,
         path: "openai/gpt-5.6-luna",
         name: "GPT-5.6 Luna Caption",
-        description: "Vivid description of the image, cut to fit a Vestaboard by DeepSeek V3.1",
+        description: "Vivid description of the image, cut to fit a Vestaboard",
         input_type: :image,
         output_type: :text,
         invoke: fn model, input, token ->
-          vestaboard_caption(model, @describe_lens, "deepseek-ai/deepseek-v3.1", input, token)
+          vestaboard_caption(model, @describe_lens, input, token)
         end
       },
       %__MODULE__{
         id: "claude-sonnet-5-uncanny",
         platform: Replicate,
-        path: "anthropic/claude-sonnet-5",
-        name: "Claude Sonnet 5 Uncanny",
+        path: "openai/gpt-5.6-terra",
+        name: "GPT-5.6 Terra Uncanny",
         description: "What is odd or wrong about the image, cut to fit a Vestaboard by GPT-5.6 Luna",
         input_type: :image,
         output_type: :text,
         invoke: fn model, input, token ->
-          vestaboard_caption(model, @uncanny_lens, "openai/gpt-5.6-luna", input, token)
+          vestaboard_caption(model, @uncanny_lens, input, token)
         end
       },
       %__MODULE__{
         id: "gemini-3-flash-film-still",
         platform: Replicate,
-        path: "google/gemini-3-flash",
-        name: "Gemini 3 Flash Film Still",
-        description: "The image as a frame from a film, cut to fit a Vestaboard by Claude Haiku 4.5",
+        path: "google/gemini-3-pro",
+        name: "Gemini 3 Pro Film Still",
+        description: "The image as a frame from a film, cut to fit a Vestaboard by GPT-5.6 Luna",
         input_type: :image,
         output_type: :text,
         invoke: fn model, input, token ->
-          vestaboard_caption(model, @film_still_lens, "anthropic/claude-4.5-haiku", input, token)
+          vestaboard_caption(model, @film_still_lens, input, token)
         end
       },
       %__MODULE__{
-        # saved networks refer to it by this id, so it keeps it through a change of model
         id: "gemini-3.5-flash-critic",
         platform: Replicate,
         path: "google/gemini-3-pro",
@@ -595,27 +600,32 @@ defmodule Panic.Model do
         input_type: :image,
         output_type: :text,
         invoke: fn model, input, token ->
-          vestaboard_caption(model, @critic_lens, "openai/gpt-5.6-luna", input, token)
+          vestaboard_caption(model, @critic_lens, input, token)
         end
       },
       %__MODULE__{
         id: "claude-4-sonnet",
         platform: Replicate,
-        path: "anthropic/claude-4.5-sonnet",
-        name: "Claude 4.5 Sonnet",
+        path: "openai/gpt-5.6-terra",
+        name: "GPT-5.6 Terra",
         input_type: :text,
         output_type: :text,
-        params: &%{prompt: &1},
+        params: &%{prompt: &1, reasoning_effort: "none"},
         output: &Output.text/1
       },
       %__MODULE__{
         id: "claude-4-sonnet-caption",
         platform: Replicate,
-        path: "anthropic/claude-4.5-sonnet",
-        name: "Claude 4.5 Sonnet Caption",
+        path: "openai/gpt-5.6-terra",
+        name: "GPT-5.6 Terra Caption",
         input_type: :image,
         output_type: :text,
-        params: &%{prompt: "describe this image in one sentence", image: &1, max_image_resolution: 0.5},
+        params:
+          &%{
+            prompt: "describe this image in one sentence",
+            image_input: [&1],
+            reasoning_effort: "none"
+          },
         output: &Output.text/1
       },
       %__MODULE__{
@@ -851,62 +861,67 @@ defmodule Panic.Model do
   defp flux_schnell_params(prompt),
     do: %{prompt: prompt, output_format: "png", aspect_ratio: "16:9", disable_safety_checker: true}
 
-  # Describes `image` through `lens` with `captioner`, then has `condenser` (a
-  # Replicate text model from another vendor) cut the description to fit a
-  # Vestaboard, asking once more if it doesn't and trimming as a last resort.
-  defp vestaboard_caption(captioner, lens, condenser, image, token) do
+  # Describes `image` through `lens` with `captioner`, then has @condenser cut
+  # the description to fit a Vestaboard, asking once more if it doesn't and
+  # trimming as a last resort.
+  defp vestaboard_caption(captioner, lens, image, token) do
     captioner = %{captioner | output: &Output.text/1}
 
     with {:ok, description, described} <-
            call(captioner, captioner_input(captioner.path, lens, image), token),
-         {:ok, caption, condensed} <-
-           condense_or_trim(condenser, description, @condense_prompt, token),
-         {:ok, shorter, recondensed} <- cut_harder(condenser, caption, token) do
+         {:ok, caption, condensed} <- condense_or_trim(description, @condense_prompt, token),
+         {:ok, shorter, recondensed} <- cut_harder(caption, token) do
       {:ok, Vestaboards.trim_to_fit(shorter), described ++ condensed ++ recondensed}
     end
   end
 
-  defp cut_harder(condenser, caption, token) do
+  defp cut_harder(caption, token) do
     if Vestaboards.fits?(caption) do
       {:ok, caption, []}
     else
       prompt = @condense_prompt <> " Your last attempt was too long; cut harder."
-      condense_or_trim(condenser, caption, prompt, token)
+      condense_or_trim(caption, prompt, token)
     end
   end
 
   # The condenser only shortens text the captioner already wrote, so when it
   # fails (a hung or unavailable model) that text is trimmed instead, rather
   # than failing the invocation and ending the run.
-  defp condense_or_trim(condenser, text, instructions, token) do
-    with {:error, reason} = error <- condense(condenser, text, instructions, token) do
+  defp condense_or_trim(text, instructions, token) do
+    with {:error, reason} = error <- condense(text, instructions, token) do
       case text |> Vestaboards.sanitise() |> Vestaboards.trim_to_fit() do
         "" ->
           error
 
         trimmed ->
-          Logger.warning("Condenser #{condenser} failed (#{inspect(reason)}), trimming its input instead")
+          Logger.warning("Condenser #{@condenser} failed (#{inspect(reason)}), trimming its input instead")
 
           {:ok, trimmed, []}
       end
     end
   end
 
-  defp condense(path, text, instructions, token) do
+  defp condense(text, instructions, token) do
     condenser = %__MODULE__{
-      id: path,
-      path: path,
-      name: path,
+      id: @condenser,
+      path: @condenser,
+      name: @condenser,
       platform: Replicate,
       input_type: :text,
       output_type: :text,
       output: &Output.text/1
     }
 
-    with {:ok, caption, usage} <-
-           call(condenser, condenser_input(path, instructions, text), token) do
+    input = %{
+      prompt: text,
+      system_prompt: instructions,
+      reasoning_effort: "none",
+      verbosity: "low"
+    }
+
+    with {:ok, caption, usage} <- call(condenser, input, token) do
       case Vestaboards.sanitise(caption) do
-        "" -> {:error, "#{path} returned no caption"}
+        "" -> {:error, "#{@condenser} returned no caption"}
         caption -> {:ok, caption, usage}
       end
     end
@@ -916,19 +931,6 @@ defmodule Panic.Model do
 
   defp captioner_input("openai/" <> _, prompt, image),
     do: %{prompt: prompt, image_input: [image], reasoning_effort: "none", verbosity: "low"}
-
-  defp captioner_input("anthropic/" <> _, prompt, image),
-    do: %{prompt: prompt, image: image, max_tokens: 1024, effort: "low", max_image_resolution: 0.5}
-
-  defp condenser_input("anthropic/" <> _, system, text), do: %{prompt: text, system_prompt: system, max_tokens: 1024}
-
-  defp condenser_input("openai/" <> _, system, text),
-    do: %{prompt: text, system_prompt: system, reasoning_effort: "none", verbosity: "low"}
-
-  defp condenser_input("meta/" <> _, system, text), do: %{prompt: text, system_prompt: system, max_tokens: 200}
-
-  defp condenser_input("deepseek-ai/" <> _, system, text),
-    do: %{prompt: "#{system}\n\nDescription:\n#{text}", max_tokens: 200, thinking: "None"}
 end
 
 # TODO maybe this should go in it's own file? Hopefully they fix the cog return stuff

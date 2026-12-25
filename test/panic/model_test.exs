@@ -66,7 +66,7 @@ defmodule Panic.ModelTest do
     @deprecated_ids ~w(
       bunny-phi-2-siglip uform-gen blip-2 blip-3 florence-2-large
       sdxl icons sdxl-lightning-4step kandinsky-2.2 proteus-v0.2
-      sticker-maker flux-schnell
+      sticker-maker flux-schnell llama-4-scout-instruct imagen-4-fast photon-flash
     )
 
     test "deprecated models are still returned by all/0" do
@@ -116,13 +116,11 @@ defmodule Panic.ModelTest do
     end
 
     test "new I2T models have correct types" do
-      for id <- ~w(qwen2-vl-7b-instruct llama-4-scout-instruct) do
-        model = Model.by_id!(id)
-        assert model.input_type == :image, "#{id} should have image input"
-        assert model.output_type == :text, "#{id} should have text output"
-        assert model.platform == Replicate
-        assert model.deprecated == false
-      end
+      model = Model.by_id!("qwen2-vl-7b-instruct")
+      assert model.input_type == :image
+      assert model.output_type == :text
+      assert model.platform == Replicate
+      assert model.deprecated == false
     end
   end
 

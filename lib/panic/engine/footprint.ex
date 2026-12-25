@@ -5,8 +5,8 @@ defmodule Panic.Engine.Footprint do
   `Panic.Model.invoke/3`). Both are ballpark figures, so displays should
   present them as estimates.
 
-  Cost is what the platform bills, from its published prices (read
-  2026-10-29): per second of GPU time on the model's hardware, per output
+  Cost is what the platform bills, from its published prices (read October to
+  December 2026): per second of GPU time on the model's hardware, per output
   image, per call, or per million input and output tokens.
 
   No platform reports energy, so it's estimated two ways:
@@ -31,9 +31,8 @@ defmodule Panic.Engine.Footprint do
     0.3 Wh for a 500-token chat reply and 2.5 Wh for one with a 10,000-token
     prompt (<https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use>),
     which matches Google's 0.24 Wh median Gemini prompt
-    (<https://arxiv.org/abs/2508.15734>); small ones (Haiku, Flash, Llama 4's
-    17B-active models) use about 0.3 of that, a judgement from MIT Technology
-    Review's Llama 3.1 8B measurement
+    (<https://arxiv.org/abs/2508.15734>); small ones (Gemini Flash) use about 0.3
+    of that, a judgement from MIT Technology Review's Llama 3.1 8B measurement
 
   A call to a model without a price here estimates as `nil`, as does any
   invocation that made one; `Panic.Engine.FootprintTest` checks every model in
@@ -66,9 +65,11 @@ defmodule Panic.Engine.Footprint do
   # 0.057 Wh per generated second (TTM-Bench, https://arxiv.org/abs/2609.18585)
   @lyria_clip {0.06, 30 * 0.057 * @pue}
 
-  # Replicate doesn't report GPT-5.6 Luna's token counts, so each call has a
-  # price between captioning an image ($0.0017, 0.30 Wh) and shortening a
-  # caption ($0.0003, 0.05 Wh), at the counts OpenAI gives for the same requests
+  # Replicate doesn't report token counts for OpenAI's text models, so each call
+  # has a flat price, from the counts OpenAI gives for the same requests. Terra
+  # mostly captions images; Luna's is between captioning one ($0.0017, 0.30 Wh)
+  # and shortening a caption ($0.0003, 0.05 Wh)
+  @terra_call {0.004, 0.3}
   @luna_call {0.001, 0.17}
 
   # Replicate's prices, from each model's page; megapixel-priced models
@@ -79,9 +80,7 @@ defmodule Panic.Engine.Footprint do
     "lucataco/magnet" => {:gpu, :l40s, @computing},
     "zsxkib/flux-music" => {:gpu, :l40s, @computing},
     "openai/whisper" => {:gpu, :t4, @decoding},
-    "stability-ai/stable-diffusion-3.5-large-turbo" => {:image, 0.04, @few_step_image},
-    "google/imagen-4-fast" => {:image, 0.02, @few_step_image},
-    "luma/photon-flash" => {:image, 0.01, @few_step_image},
+    "stability-ai/stable-diffusion-3" => {:image, 0.035, @large_image},
     "black-forest-labs/flux-2-klein-4b" => {:image, 0.001, @few_step_image},
     "black-forest-labs/flux-schnell" => {:image, 0.003, @few_step_image},
     "black-forest-labs/flux-kontext-dev" => {:image, 0.025, @large_image},
@@ -92,14 +91,9 @@ defmodule Panic.Engine.Footprint do
     "google/nano-banana-2-lite" => {:image, 0.034, @large_image},
     "krea/krea-3" => {:image, 0.03, @large_image},
     "openai/gpt-image-2.5-flare" => {:image, 0.012, @large_image},
-    "meta/llama-4-scout-instruct" => {:tokens, 0.17, 0.65, @small_tokens},
+    "openai/gpt-5.6-terra" => {:call, @terra_call},
     "openai/gpt-5.6-luna" => {:call, @luna_call},
-    "anthropic/claude-sonnet-5" => {:tokens, 2.0, 10.0, @frontier_tokens},
-    "anthropic/claude-4.5-sonnet" => {:tokens, 3.0, 15.0, @frontier_tokens},
-    "anthropic/claude-4.5-haiku" => {:tokens, 1.0, 5.0, @small_tokens},
-    "google/gemini-3-flash" => {:tokens, 0.5, 3.0, @small_tokens},
     "google/gemini-3-pro" => {:tokens, 2.0, 12.0, @frontier_tokens},
-    "deepseek-ai/deepseek-v3.1" => {:tokens, 0.672, 2.016, @frontier_tokens},
     "google/lyria-2" => {:call, @lyria_clip}
   }
 

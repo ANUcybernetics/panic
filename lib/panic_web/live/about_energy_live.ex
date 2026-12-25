@@ -35,8 +35,8 @@ defmodule PanicWeb.AboutEnergyLive do
           so an image counts as 0.15 Wh from a fast few-step model and 1.0 Wh from a
           larger one. For text, a large model's reply counts as about 0.3 Wh (<a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use">Epoch AI</a>,
           in line with <a href="https://arxiv.org/abs/2508.15734">Google's 0.24 Wh</a>
-          for a typical Gemini prompt), and a smaller model's (like Claude Haiku or Gemini
-          Flash) about a third of that. Generated music counts as 0.057 Wh per second of
+          for a typical Gemini prompt), and a smaller model's (like Gemini Flash) about a
+          third of that. Generated music counts as 0.057 Wh per second of
           audio (<a href="https://arxiv.org/abs/2609.18585">TTM-Bench</a>).
         </p>
 

@@ -5,8 +5,7 @@ defmodule Panic.Engine.FootprintTest do
   alias Panic.Model
 
   # models the Vestaboard captioners and image reproducer call besides their own
-  @helper_paths ~w(deepseek-ai/deepseek-v3.1 openai/gpt-5.6-luna anthropic/claude-4.5-haiku
-                   black-forest-labs/flux-schnell)
+  @helper_paths ~w(openai/gpt-5.6-luna black-forest-labs/flux-schnell)
 
   test "every model in use has a price" do
     unpriced =
@@ -33,12 +32,12 @@ defmodule Panic.Engine.FootprintTest do
   test "an image model costs its price per image" do
     usage = %{
       "platform" => "replicate",
-      "path" => "google/imagen-4-fast",
+      "path" => "prunaai/p-image",
       "image_output_count" => 2
     }
 
     assert %{cost_usd: cost, energy_wh: energy} = Footprint.estimate([usage])
-    assert_in_delta cost, 0.04, 1.0e-9
+    assert_in_delta cost, 0.01, 1.0e-9
     assert_in_delta energy, 0.3, 1.0e-9
   end
 
@@ -59,42 +58,44 @@ defmodule Panic.Engine.FootprintTest do
     assert_in_delta direct, 0.32, 1.0e-9
   end
 
-  test "GPT-5.6 Luna has a price per call on Replicate, which doesn't report its tokens" do
+  test "OpenAI's text models have a price per call on Replicate, which doesn't report their tokens" do
     luna = %{"platform" => "replicate", "path" => "openai/gpt-5.6-luna", "predict_time" => 3}
+    terra = %{luna | "path" => "openai/gpt-5.6-terra"}
 
-    assert Footprint.estimate([luna, luna]) == %{cost_usd: 0.002, energy_wh: 0.34}
+    assert Footprint.estimate([luna]) == %{cost_usd: 0.001, energy_wh: 0.17}
+    assert Footprint.estimate([terra]) == %{cost_usd: 0.004, energy_wh: 0.3}
   end
 
   test "a small language model uses less energy per token than a frontier one" do
     tokens = %{
-      "platform" => "replicate",
+      "platform" => "gemini",
       "input_token_count" => 1000,
       "output_token_count" => 100
     }
 
-    small = Footprint.estimate([Map.put(tokens, "path", "anthropic/claude-4.5-haiku")])
-    frontier = Footprint.estimate([Map.put(tokens, "path", "anthropic/claude-sonnet-5")])
+    small = Footprint.estimate([Map.put(tokens, "path", "gemini-2.5-flash")])
+    frontier = Footprint.estimate([Map.put(tokens, "path", "gemini-2.5-pro")])
 
     assert_in_delta small.energy_wh, 0.08, 1.0e-9
     assert_in_delta frontier.energy_wh, 0.26, 1.0e-9
   end
 
   test "sums the calls of a multi-call model" do
-    describe = %{"platform" => "replicate", "path" => "google/gemini-3-flash"}
-    condense = %{"platform" => "replicate", "path" => "anthropic/claude-4.5-haiku"}
     tokens = %{"input_token_count" => 1000, "output_token_count" => 100}
+    describe = Map.merge(%{"platform" => "replicate", "path" => "google/gemini-3-pro"}, tokens)
+    condense = %{"platform" => "replicate", "path" => "openai/gpt-5.6-luna"}
 
-    single = Footprint.estimate([Map.merge(describe, tokens)])
-    both = Footprint.estimate([Map.merge(describe, tokens), Map.merge(condense, tokens)])
+    [first, second] = Enum.map([describe, condense], &Footprint.estimate([&1]))
+    both = Footprint.estimate([describe, condense])
 
-    assert both.cost_usd > single.cost_usd
-    assert both.energy_wh == 2 * single.energy_wh
+    assert_in_delta both.cost_usd, first.cost_usd + second.cost_usd, 1.0e-9
+    assert_in_delta both.energy_wh, first.energy_wh + second.energy_wh, 1.0e-9
   end
 
   test "can't estimate an unpriced model, or one that didn't report what it's billed on" do
     unpriced = %{"platform" => "replicate", "path" => "someone/unknown", "predict_time" => 1}
     no_time = %{"platform" => "replicate", "path" => "zsxkib/molmo-7b"}
-    priced = %{"platform" => "replicate", "path" => "google/imagen-4-fast"}
+    priced = %{"platform" => "replicate", "path" => "prunaai/p-image"}
 
     assert Footprint.estimate([priced, unpriced]) == %{cost_usd: nil, energy_wh: nil}
     assert Footprint.estimate([no_time]) == %{cost_usd: nil, energy_wh: nil}

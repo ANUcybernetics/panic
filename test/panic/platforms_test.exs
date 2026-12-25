@@ -138,8 +138,8 @@ defmodule Panic.PlatformsTest do
       assert failure_count == 0, "#{failure_count} models failed with unexpected errors"
     end
 
-    test "imagen-4-fast generates valid image URLs", %{api_key: api_key} do
-      model = Model.by_id!("imagen-4-fast")
+    test "p-image generates valid image URLs", %{api_key: api_key} do
+      model = Model.by_id!("p-image")
 
       assert {:ok, img_url, _usage} = Model.invoke(model, @test_text_input, api_key)
       assert String.match?(img_url, ~r|^https://.*$|), "Expected valid URL, got: #{img_url}"
