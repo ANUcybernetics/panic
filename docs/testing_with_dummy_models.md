@@ -1,150 +1,58 @@
-# Testing with Dummy Models
+# Testing with dummy models
 
-## Overview
+`Panic.Platforms.Dummy` has a model for every pair of input and output types.
+They make no network requests and need no API key, and the same input always
+gives the same output.
 
-The Panic application includes a `Panic.Platforms.Dummy` module that provides
-deterministic, fast models for testing. These dummy models simulate all
-input/output type combinations without making any external API calls, making
-tests faster, more reliable, and cost-free.
+| Model       | Input | Output | Returns                                                               |
+| ----------- | ----- | ------ | --------------------------------------------------------------------- |
+| `dummy-t2t` | text  | text   | `DUMMY_TEXT:` and the input reversed                                  |
+| `dummy-t2i` | text  | image  | `https://dummy-images.test/<hash>.png`                                |
+| `dummy-t2a` | text  | audio  | `https://dummy-audio.test/<hash>.ogg`                                 |
+| `dummy-i2t` | image | text   | `DUMMY_CAPTION:` and a hash                                           |
+| `dummy-i2i` | image | image  | `https://dummy-images.test/transformed_<hash>.png`                    |
+| `dummy-i2a` | image | audio  | `https://dummy-audio.test/from_image_<hash>.ogg`                      |
+| `dummy-a2t` | audio | text   | `DUMMY_TRANSCRIPT:` and a hash, or `DUMMY_DESCRIPTION:` with a prompt |
+| `dummy-a2i` | audio | image  | `https://dummy-images.test/from_audio_<hash>.png`                     |
+| `dummy-a2a` | audio | audio  | `https://dummy-audio.test/transformed_<hash>.ogg`                     |
 
-## Why Use Dummy Models?
+## Runs
 
-1. **Speed**: No network requests means tests run much faster
-2. **Reliability**: No external dependencies means tests don't fail due to API
-   issues
-3. **Cost**: No API calls means no usage charges during testing
-4. **Determinism**: Same input always produces the same output
-5. **Coverage**: All input/output type combinations are supported
-
-## Available Dummy Models
-
-The following dummy models are available:
-
-| Model ID    | Input Type | Output Type | Description                           |
-| ----------- | ---------- | ----------- | ------------------------------------- |
-| `dummy-t2t` | text       | text        | Text transformation (reverses input)  |
-| `dummy-t2i` | text       | image       | Generates dummy image URL from text   |
-| `dummy-t2a` | text       | audio       | Generates dummy audio URL from text   |
-| `dummy-i2t` | image      | text        | Generates caption from image URL      |
-| `dummy-i2i` | image      | image       | Transforms image URL to new image URL |
-| `dummy-i2a` | image      | audio       | Generates audio URL from image        |
-| `dummy-a2t` | audio      | text        | Generates transcript from audio URL   |
-| `dummy-a2i` | audio      | image       | Generates image URL from audio        |
-| `dummy-a2a` | audio      | audio       | Transforms audio URL to new audio URL |
-
-## Default Test Behavior
-
-By default, tests use dummy models unless specifically configured otherwise:
-
-- Property tests using `Panic.Generators.model()` will prefer dummy models
-- Network generators (`network_with_models`) create networks with dummy models
-- Test fixtures create users with dummy tokens that work with dummy models
-
-## Using Real Models in Tests
-
-For tests that need to verify actual API integration, use the
-`@tag apikeys: true` tag:
+`Panic.Fixtures.network_with_dummy_models/1` makes a network of one to five
+dummy models. To choose the models yourself:
 
 ```elixir
-describe "API integration tests" do
-  @describetag apikeys: true
+user = Panic.Fixtures.user()
 
-  test "real model produces output" do
-    user = Panic.Fixtures.user_with_real_tokens()
-    network = Panic.Fixtures.network_with_real_models(user)
-    # ... test with real API calls
-  end
-end
-```
-
-Tests with `apikeys: true` are automatically excluded unless real API keys are
-available via environment variables:
-
-- `OPENAI_API_KEY`
-- `REPLICATE_API_KEY`
-
-## Example Output
-
-Dummy models produce predictable outputs:
-
-- **Text outputs**: Prefixed with `DUMMY_TEXT:`, `DUMMY_CAPTION:`,
-  `DUMMY_TRANSCRIPT:`, or `DUMMY_DESCRIPTION:`
-- **Image outputs**: URLs like `https://dummy-images.test/{hash}.png`
-- **Audio outputs**: URLs like `https://dummy-audio.test/{hash}.ogg`
-
-## Testing Networks with Dummy Models
-
-```elixir
-# Create a network with dummy models
 network =
   user
   |> Panic.Fixtures.network()
-  |> Panic.Engine.update_models!([["dummy-t2i"], ["dummy-i2t"]], actor: user)
+  |> Panic.Engine.update_models!(["dummy-t2i", "dummy-i2t"], actor: user)
 
-# Run the network
-invocation =
-  network
-  |> Panic.Engine.start_run!("test input", actor: user)
-  |> Panic.Engine.invoke!(actor: user)
+invocation = Panic.Engine.start_run!(network, "a cat on a mat", actor: user)
+Panic.EngineHelpers.run_next_invocation()
 
-# Output will be a dummy image URL
-assert String.starts_with?(invocation.output, "https://dummy-images.test/")
+%{output: output} = Ash.reload!(invocation, authorize?: false)
+assert String.starts_with?(output, "https://dummy-images.test/")
 ```
 
-## Property Testing
+Oban runs in `:manual` mode in tests, so a run moves on by one invocation each
+time the test calls `run_next_invocation/0`.
 
-The generators automatically use dummy models for efficiency:
+For property tests, `Panic.Generators.model/1` picks from the dummy models when
+at least three of them match its filters, and from all the models otherwise.
+`Panic.Generators.real_model/1` leaves the dummy models out.
 
-```elixir
-property "networks process input correctly" do
-  user = Panic.Fixtures.user()
+`Panic.Platforms.Dummy.invoke_with_errors/4` fails a given number of times
+before it succeeds, or fails every time, for testing retries.
 
-  check all(
-    network <- Panic.Generators.network_with_models(user),
-    input <- Panic.Generators.ascii_sentence()
-  ) do
-    # This will use dummy models by default
-    invocation = Panic.Engine.start_run!(network, input, actor: user)
-    assert invocation.input == input
-  end
-end
-```
+## Real models
 
-## Running Tests
+The tests that call Replicate, OpenAI, Gemini or S3 have the `apikeys` tag, and
+`test_helper.exs` leaves them out. To run the platform tests, which call every
+model and cost money, set the keys and include the tag:
 
 ```bash
-# Run all tests (excludes apikeys tests by default)
-mix test
-
-# Run only tests that use dummy models
-mix test --exclude apkeysi
-
-# Run tests including real API tests (requires API keys)
-OPENAI_API_KEY=sk-... REPLICATE_API_KEY=r8_... mix test
+REPLICATE_API_TOKEN=... OPENAI_API_KEY=... GOOGLE_AI_STUDIO_TOKEN=... \
+  mise exec -- mix test --include apikeys test/panic/platforms_test.exs
 ```
-
-## Best Practices
-
-1. **Use dummy models by default**: They're faster and more reliable
-2. **Tag API tests appropriately**: Use `@tag apikeys: true` for tests that need
-   real models
-3. **Test both paths**: Have some tests with dummy models and some with real
-   models
-4. **Check output patterns**: Dummy outputs have predictable patterns you can
-   assert against
-5. **Keep API tests focused**: Only test what specifically needs real API
-   interaction
-
-## Extending Dummy Models
-
-If you need to modify dummy model behavior, edit `lib/panic/platforms/dummy.ex`.
-The module uses pattern matching on input/output types to generate appropriate
-responses.
-
-Each dummy model:
-
-- Accepts the same inputs as real models
-- Returns the same output format
-- Produces deterministic results based on input
-- Never makes network requests
-- Always succeeds (unless given invalid type combinations)

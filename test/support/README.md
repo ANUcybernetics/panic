@@ -1,56 +1,25 @@
-# Test Support Modules
+# Test support modules
 
-This directory contains shared test helpers and utilities used across the test suite.
+Helpers that the test suite shares. `mix.exs` compiles this folder in the test
+environment.
 
-## Modules
+- `Panic.Generators`: StreamData generators for users, networks (empty, or with
+  dummy models), invocations and models
+- `Panic.Fixtures`: one user or network picked from those generators, for tests
+  that aren't property tests, and the platform credentials
+- `Panic.EngineHelpers`: runs the Oban jobs of a run in the test process. Oban
+  is in `:manual` mode, so a run only moves on when a test calls
+  `run_next_invocation/0`
+- `Panic.ExternalAPIPatches`: replaces the calls to Replicate, OpenAI and Gemini
+  with made-up output. A test that runs real models calls `setup/0` in its own
+  setup
+- `Panic.Test.ArchiverPatches`: replaces the archiver's downloads and S3
+  uploads. `test_helper.exs` applies it
+- `PanicWeb.Helpers`: signs a user in, for LiveView tests
+- `PanicWeb.ApiHelpers`: an admin with an API key, and a connection that uses
+  it, for JSON API tests
+- `Panic.DataCase` and `PanicWeb.ConnCase`: the cases for tests that use the
+  database, and for controllers and LiveViews
 
-### `Panic.Generators`
-StreamData generators for property-based testing. Provides generators for:
-- Users (with and without API tokens)
-- Networks (with dummy or real models)
-- Invocations
-- Models, passwords, emails, etc.
-
-### `Panic.Fixtures`
-Simple fixture creation functions that use the generators to create test data.
-These are convenience wrappers around the generators for when you need
-deterministic test data rather than property-based testing.
-
-### `PanicWeb.Helpers`
-User authentication helpers for Phoenix and LiveView tests.
-
-### `Panic.EngineHelpers`
-Runs Oban jobs (invocations, Vestaboard and archiver listeners) in the test
-process. Oban is in `:manual` testing mode, so a run only advances when a test
-calls `run_next_invocation/0`.
-
-### `Panic.Test.ArchiverPatches`
-Test patches for the Archiver module to avoid real file downloads and S3 uploads.
-These patches are automatically applied in test_helper.exs.
-
-### `Panic.DataCase`
-Standard Phoenix data case for tests that interact with the database.
-Sets up the SQL sandbox and provides error helpers.
-
-### `PanicWeb.ConnCase`
-Standard Phoenix conn case for controller and LiveView tests.
-Sets up test connections and imports necessary test helpers.
-
-## Usage
-
-These modules are automatically compiled when running tests because
-`test/support` is added to `elixirc_paths` in `mix.exs` for the test environment.
-
-Example usage in tests:
-
-```elixir
-defmodule MyTest do
-  use ExUnit.Case, async: false
-  
-  test "create a user with a network" do
-    user = Panic.Fixtures.user()
-    network = Panic.Fixtures.network_with_dummy_models(user)
-    # ... test logic
-  end
-end
-```
+[Testing with dummy models](../../docs/testing_with_dummy_models.md) shows how
+to write a test that runs a network.
