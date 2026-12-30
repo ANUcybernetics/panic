@@ -72,9 +72,10 @@ Start and stop all of them at once from a machine on the tailnet:
 
 Stop them when an installation is finished for a while. Each running kiosk holds
 a websocket open to the server, and that traffic keeps the Fly machine awake
-around the clock even when no run is going --- with the kiosks stopped it
-autostops within a few minutes and starts again on the next visit. The kiosks
-stay on the tailnet either way and rejoin by themselves after a power cycle.
+around the clock even when no run is going. With the kiosks stopped, the machine
+stops by itself within a few minutes and starts again on the next visit. The
+kiosks stay on the tailnet either way and rejoin by themselves after a power
+cycle.
 
 See [`docs/birch-setup.md`](docs/birch-setup.md) for running the Birch Level 3
 installation specifically, and [`kiosk/README.md`](kiosk/README.md) for building
