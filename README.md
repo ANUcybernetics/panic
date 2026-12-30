@@ -15,23 +15,33 @@ text/images/audio in return, does it mean that we _should_?
 It's a standard [AshPhoenix](https://hexdocs.pm/ash_phoenix/) and LiveView app,
 so all those guides should help you out.
 
+It encrypts the API tokens in its database, so it needs a key, which goes in an
+untracked `mise.local.toml`. There's no self-registration, so the setup makes
+your account from `PANIC_CREATE_USER`:
+
+```bash
+mise set --file mise.local.toml PANIC_CLOAK_KEY="$(openssl rand -base64 32)"
+PANIC_CREATE_USER="you@example.com:a-long-password" mise exec -- mix setup
+mise exec -- mix phx.server   # http://localhost:4010
+```
+
 Inside the codebase here's a (domain) glossary to help you figure out what's
 going on:
 
-- **model**: a particular AI model (e.g. _Stable Diffusion_, _GPT4o_)
+- **model**: a particular AI model (e.g. _Stable Diffusion 3_, _GPT-5 Chat_)
 - **platform**: model-hosting cloud platform (e.g.
   [Replicate](https://replicate.com), [OpenAI](https://openai.com),
   [Gemini](https://gemini.google.com/))
 - **network**: a specific network (i.e. cyclic graph) of models, designed so
   that the output of one is fed as input to the next
 - **invocation**: a specific "inference" event for a single model; includes both
-  the input (prompt) an the output (prediction) along with some other metadata
+  the input (prompt) and the output (prediction) along with some other metadata
 - **run**: a specific sequence of predictions starting from an initial prompt
   and following the models in a network
 - **watcher**: a display (either TV/computer or Vestaboard split-flap display)
   which shows "live" updates of the stream of invocations coming out of the run
-- **installation** a specific configuration of watchers (probably representing a
-  physical install, but not necessarily)
+- **installation**: a specific configuration of watchers (probably representing
+  a physical install, but not necessarily)
 
 ## JSON API
 
@@ -76,9 +86,7 @@ At the School of Cybernetics we love thinking about the way that feedback loops
 (and the connections between components in general) define the behaviour of the
 systems in which we live, work and create. That interest sits behind the design
 of PANIC as a tool for making (and breaking!) networks of hosted Creative AI
-models, and in our preso we're happy to go into some of the cybernetic ideas
-behind the design - or to focus on the app (and its inputs/outputs) itself -
-happy to fit with whatever will make the most kickarse symposium for everyone.
+models.
 
 ## Author
 
