@@ -132,7 +132,16 @@ defmodule Panic.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build", "usage_rules.sync --yes"],
+      # npm goes before anything that compiles: the compiler links the colocated
+      # hooks to assets/node_modules only if it's there
+      setup: [
+        "deps.get",
+        "cmd --cd assets npm ci",
+        "ecto.setup",
+        "assets.setup",
+        "assets.build",
+        "usage_rules.sync --yes"
+      ],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
